@@ -4,97 +4,183 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>스마트 창문 대시보드</title>
+    <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
     <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --border-color: #e2e8f0;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f4f7f6;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background-color: var(--bg-color);
             text-align: center;
-            padding: 30px 10px;
+            padding: 40px 15px;
             margin: 0;
-            color: #333;
+            color: var(--text-main);
         }
+
         .container {
-            background: white;
-            max-width: 450px;
+            background: var(--card-bg);
+            max-width: 480px;
             margin: 0 auto;
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
         }
-        h2 { margin-bottom: 20px; color: #2c3e50; }
-        
-        /* 섹션 박스 공통 스타일 */
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 24px;
+            color: var(--text-main);
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+
         .section-box {
-            background: #f8f9fa;
-            border-radius: 8px;
-            padding: 15px;
-            margin-bottom: 20px;
+            background: #f1f5f9;
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 18px;
             text-align: left;
-            border: 1px solid #e9ecef;
+            border: 1px solid var(--border-color);
         }
+
+        .section-box.weather-box {
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            border-color: #bfdbfe;
+        }
+
         .section-title {
-            font-size: 0.95rem;
-            font-weight: bold;
-            color: #555;
-            margin-bottom: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-sub);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
         }
-        
-        /* 상태 및 센서 텍스트 */
+
+        .weather-title { color: #1d4ed8; }
+
+        .badge-good {
+            background: #dcfce7;
+            color: #166534;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+        }
+
+        .badge-bad {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+        }
+
         .info-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
-            font-size: 0.95rem;
         }
+
         .info-item {
             background: white;
-            padding: 10px;
-            border-radius: 6px;
-            border: 1px solid #dee2e6;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            color: var(--text-sub);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
         }
-        .status-open { color: #27ae60; font-weight: bold; }
-        .status-closed { color: #c0392b; font-weight: bold; }
 
-        /* 제어 버튼 및 슬라이더 */
+        .info-item span {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .status-open { color: var(--success); font-weight: 700; }
+        .status-closed { color: var(--danger); font-weight: 700; }
+
         .btn-group {
             display: flex;
             gap: 10px;
-            margin-top: 10px;
+            margin-top: 12px;
         }
+
         button {
             flex: 1;
             padding: 12px;
-            font-size: 1rem;
-            font-weight: bold;
+            font-size: 0.95rem;
+            font-weight: 600;
             color: white;
             border: none;
-            border-radius: 6px;
+            border-radius: 10px;
             cursor: pointer;
-            transition: opacity 0.2s;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
         }
-        button:active { opacity: 0.8; }
-        .btn-open { background-color: #2ecc71; }
-        .btn-close { background-color: #e74c3c; }
-        .btn-mode { background-color: #3498db; margin-top: 5px; width: 100%; }
 
-        /* 슬라이더 영역 */
-        .slider-container {
-            margin-top: 15px;
-            text-align: center;
+        button:active { transform: scale(0.98); }
+        .btn-open { background-color: var(--success); }
+        .btn-open:hover { background-color: #059669; }
+        .btn-close { background-color: var(--danger); }
+        .btn-close:hover { background-color: #dc2626; }
+        
+        .btn-mode {
+            background-color: var(--primary);
+            margin-top: 10px;
+            width: 100%;
         }
+        .btn-mode:hover { background-color: var(--primary-hover); }
+
+        .slider-container {
+            margin-top: 16px;
+            background: white;
+            padding: 14px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .slider-container label {
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .slider-container label span {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
         input[type=range] {
             width: 100%;
             cursor: pointer;
+            accent-color: var(--primary);
         }
 
-        /* 로그 영역 */
         .log-box {
             font-size: 0.85rem;
-            color: #666;
-            background: #fff;
-            padding: 8px;
-            border-radius: 4px;
-            border: 1px solid #dee2e6;
+            color: var(--text-sub);
+            background: white;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
             text-align: center;
         }
     </style>
@@ -102,41 +188,47 @@
 <body>
 
     <div class="container">
-        <h2>🪟 스마트 창문 제어 시스템</h2>
+        <h2>🪟 스마트 창문 대시보드</h2>
         
-        <!-- 0. 실시간 바깥 날씨 정보 (기기 위치 기준) -->
-        <div class="section-box" style="background: #e8f4fd; border-color: #bbeeff;">
-            <div class="section-title" style="color: #0056b3;">🌍 실시간 외부 날씨</div>
+        <!-- 0. 실시간 외부 날씨 & 미세먼지 -->
+        <div class="section-box weather-box">
+            <div class="section-title weather-title">
+                <span>🌍 실시간 외부 환경 (API)</span>
+                <span id="airAlertBadge" class="badge-good">대기질 양호 (false)</span>
+            </div>
             <div class="info-grid">
-                <div class="info-item">외부 날씨: <span id="weatherState">불러오는 중...</span></div>
-                <div class="info-item">외부 기온: <span id="weatherTemp">--</span>°C</div>
+                <div class="info-item">날씨 상태 <span id="weatherState">불러오는 중...</span></div>
+                <div class="info-item">외부 기온 <span id="weatherTemp">--</span>°C</div>
+                <div class="info-item">미세먼지(PM10) <span id="extPm10">--</span> ㎍/㎥</div>
+                <div class="info-item">초미세먼지(PM2.5) <span id="extPm25">--</span> ㎍/㎥</div>
             </div>
         </div>
 
-        <!-- 1. 현재 창문 및 모드 상태 -->
+        <!-- 1. 시스템 상태 -->
         <div class="section-box">
             <div class="section-title">📊 시스템 상태</div>
-            <div style="font-size: 1.1rem; margin-bottom: 8px;">
-                현재 상태: <span id="windowStatus" class="status-closed">확인 중...</span>
+            <div style="font-size: 1.05rem; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: var(--text-sub);">현재 창문 상태</span>
+                <span id="windowStatus" class="status-closed">확인 중...</span>
             </div>
-            <div style="font-size: 0.95rem; color: #555;">
-                운영 모드: <strong id="modeStatus">AUTO</strong>
+            <div style="font-size: 0.95rem; color: var(--text-sub); display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <span>운영 모드</span>
+                <strong id="modeStatus" style="color: var(--text-main);">AUTO</strong>
             </div>
             <button class="btn-mode" onclick="toggleMode()">모드 변경 (AUTO ⇄ MANUAL)</button>
         </div>
 
-        <!-- 2. 센서 정보 (온습도, 미세먼지, 빗물) -->
+        <!-- 2. 실내 환경 센서 -->
         <div class="section-box">
             <div class="section-title">🌤️ 실내 환경 센서</div>
             <div class="info-grid">
-                <div class="info-item">실내 온도: <span id="tempVal">--</span>°C</div>
-                <div class="info-item">실내 습도: <span id="humVal">--</span>%</div>
-                <div class="info-item">미세먼지: <span id="dustVal">--</span> ㎍/㎥</div>
-                <div class="info-item">강우 감지: <span id="rainVal">--</span></div>
+                <div class="info-item">실내 온도 <span id="tempVal">--</span>°C</div>
+                <div class="info-item">실내 습도 <span id="humVal">--</span>%</div>
+                <div class="info-item" style="grid-column: span 2;">강우 감지 <span id="rainVal">--</span></div>
             </div>
         </div>
 
-        <!-- 3. 수동 제어 및 개폐율 조절 -->
+        <!-- 3. 수동 제어 패널 -->
         <div class="section-box">
             <div class="section-title">🕹️ 수동 제어 패널</div>
             <div class="btn-group">
@@ -144,8 +236,8 @@
                 <button class="btn-close" onclick="controlWindow('CLOSE', 0)">완전 닫기</button>
             </div>
             <div class="slider-container">
-                <label for="rangeSlider" style="font-size: 0.9rem; display: block; margin-bottom: 5px;">
-                    개폐율 조절: <span id="rangeValue">0</span>%
+                <label for="rangeSlider">
+                    개폐율 조절 <span id="rangeValue">0</span>%
                 </label>
                 <input type="range" id="rangeSlider" min="0" max="100" value="0" onmouseup="sliderControl(this.value)">
             </div>
@@ -158,12 +250,10 @@
         </div>
     </div>
 
-    <!-- Firebase SDK 및 외부 날씨 연동 스크립트 -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
 
-        // 🔥 본인의 파이어베이스 설정값
         const firebaseConfig = {
             apiKey: "AIzaSyBZ_K4PTEklsEigH8lwVYbWeGOGZRYIgac",
             authDomain: "smartwindow-88a10.firebaseapp.com",
@@ -180,68 +270,101 @@
         const modeElement = document.getElementById("modeStatus");
         const tempElement = document.getElementById("tempVal");
         const humElement = document.getElementById("humVal");
-        const dustElement = document.getElementById("dustVal");
         const rainElement = document.getElementById("rainVal");
         const rangeSlider = document.getElementById("rangeSlider");
         const rangeValue = document.getElementById("rangeValue");
         const logText = document.getElementById("logText");
         
-        // 날씨 표시 DOM
         const weatherStateEl = document.getElementById("weatherState");
         const weatherTempEl = document.getElementById("weatherTemp");
+        const extPm10El = document.getElementById("extPm10");
+        const extPm25El = document.getElementById("extPm25");
+        const airAlertBadge = document.getElementById("airAlertBadge");
 
         let currentMode = "AUTO";
 
-        // 🌍 사용자 기기의 GPS 위치 기반 실시간 외부 날씨 가져오기
         async function fetchExternalWeather() {
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     (position) => {
-                        const lat = position.coords.latitude;
-                        const lon = position.coords.longitude;
-                        loadWeather(lat, lon);
+                        loadWeatherData(position.coords.latitude, position.coords.longitude);
                     },
                     (error) => {
                         console.warn("위치 정보를 불러올 수 없어 기본 좌표(성남시)를 사용합니다.", error);
-                        loadWeather(37.420, 127.126); // 실패 시 기본 성남시 좌표 사용
+                        loadWeatherData(37.420, 127.126);
                     },
                     { timeout: 10000 }
                 );
             } else {
-                loadWeather(37.420, 127.126);
+                loadWeatherData(37.420, 127.126);
             }
         }
 
-        async function loadWeather(lat, lon) {
+        async function loadWeatherData(lat, lon) {
             try {
-                const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
-                const data = await res.json();
+                const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&timezone=auto`;
+                const airUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm10,pm2_5&timezone=auto`;
+
+                const [weatherRes, airRes] = await Promise.all([
+                    fetch(weatherUrl),
+                    fetch(airUrl)
+                ]);
+
+                const weatherData = await weatherRes.json();
+                const airData = await airRes.json();
                 
-                if (data && data.current_weather) {
-                    weatherTempEl.innerText = data.current_weather.temperature;
+                let isBadWeather = false;
+
+                if (weatherData && weatherData.current_weather) {
+                    weatherTempEl.innerText = weatherData.current_weather.temperature;
                     
-                    // 날씨 코드(WMO Weather interpretation codes) 변환
-                    const wcode = data.current_weather.weathercode;
+                    const wcode = weatherData.current_weather.weathercode;
                     let weatherDesc = "맑음 ☀️";
                     if (wcode >= 1 && wcode <= 3) weatherDesc = "구름 조금 ⛅";
                     else if (wcode >= 45 && wcode <= 48) weatherDesc = "안개 🌫️";
-                    else if (wcode >= 51 && wcode <= 67) weatherDesc = "비 🌧️";
-                    else if (wcode >= 71 && wcode <= 77) weatherDesc = "눈 ❄️";
-                    else if (wcode >= 95) weatherDesc = "천둥번개 ⚡";
+                    else if (wcode >= 51 && wcode <= 67) { weatherDesc = "비 🌧️"; isBadWeather = true; }
+                    else if (wcode >= 71 && wcode <= 77) { weatherDesc = "눈 ❄️"; isBadWeather = true; }
+                    else if (wcode >= 95) { weatherDesc = "천둥번개 ⚡"; isBadWeather = true; }
 
                     weatherStateEl.innerText = weatherDesc;
                 }
+
+                let isBadAir = false;
+
+                if (airData && airData.current) {
+                    const pm10 = airData.current.pm10;
+                    const pm25 = airData.current.pm2_5;
+
+                    extPm10El.innerText = pm10 !== undefined ? pm10 : "--";
+                    extPm25El.innerText = pm25 !== undefined ? pm25 : "--";
+
+                    if ((pm10 !== undefined && pm10 >= 81) || (pm25 !== undefined && pm25 >= 36)) {
+                        isBadAir = true;
+                    }
+                }
+
+                if (isBadAir) {
+                    airAlertBadge.innerText = "미세먼지 나쁨 (true)";
+                    airAlertBadge.className = "badge-bad";
+                } else {
+                    airAlertBadge.innerText = "대기질 양호 (false)";
+                    airAlertBadge.className = "badge-good";
+                }
+
+                await updateFirestore({
+                    badAir: isBadAir,
+                    badWeather: isBadWeather
+                });
+
             } catch (e) {
-                console.error("날씨 정보를 불러오지 못했습니다.", e);
+                console.error("외부 환경 정보를 불러오지 못했습니다.", e);
                 weatherStateEl.innerText = "조회 실패";
             }
         }
 
-        // 페이지 접속 시 날씨 불러오기 실행 (30분마다 자동 갱신)
         fetchExternalWeather();
         setInterval(fetchExternalWeather, 30 * 60 * 1000);
 
-        // 파이어스토어 데이터 실시간 동기화 (window/status 문서 감시)
         onSnapshot(doc(db, "window", "status"), (docSnap) => {
             if (docSnap.exists()) {
                 const data = docSnap.data();
@@ -261,7 +384,6 @@
 
                 if (data.temperature !== undefined) tempElement.innerText = data.temperature;
                 if (data.humidity !== undefined) humElement.innerText = data.humidity;
-                if (data.dust !== undefined) dustElement.innerText = data.dust;
                 if (data.rain !== undefined) rainElement.innerText = data.rain ? "비 감지 🌧️" : "맑음 ☀️";
 
                 if (data.percent !== undefined) {
@@ -282,7 +404,6 @@
                 await setDoc(doc(db, "window", "status"), updateData, { merge: true });
             } catch (e) {
                 console.error("전송 실패:", e);
-                alert("명령 전송에 실패했습니다.");
             }
         }
 
