@@ -311,6 +311,7 @@
 
         let displayedPercent = 0;
         let rafId = null;
+        let lastManualActionTime = 0;
 
         function setMeterVisual(val, isOpenTarget) {
             const clamped = Math.max(0, Math.min(100, val));
@@ -358,7 +359,25 @@
             rafId = requestAnimationFrame(tick);
         }
 
+        function applyStateLabel(nextState) {
+            state = nextState;
+            if (state === "OPEN") {
+                statusElement.innerText = "열림 (Open)";
+                statusElement.className = "status-open";
+            } else if (state === "CLOSE") {
+                statusElement.innerText = "닫힘 (Closed)";
+                statusElement.className = "status-closed";
+            } else if (state === "MOVING") {
+                statusElement.innerText = "이동 중 (Moving)";
+                statusElement.className = "status-moving";
+            } else {
+                statusElement.innerText = "상태 확인 중";
+                statusElement.className = "";
+            }
+        }
+
         setMeterVisual(0, false);
+        applyStateLabel("CLOSE");
 
         async function updateFirestore(updateData) {
             try {
@@ -370,21 +389,32 @@
 
         function controlWindow(command) {
             const isOpen = command === "OPEN";
-            commandState = command;
             const targetPct = isOpen ? 100 : 0;
 
+            lastManualActionTime = performance.now();
+            commandState = command;
+            mode = "MANUAL";
+            modeElement.innerText = mode;
+
+            applyStateLabel("MOVING");
             rollPercentTo(targetPct, isOpen, 700);
+
             log = `${isOpen ? '수동 완전 열기' : '수동 완전 닫기'} (${new Date().toLocaleTimeString()})`;
+            logText.innerText = log;
 
             updateFirestore({
+                mode: "MANUAL",
                 commandState: command,
                 log: log
             });
         }
 
         function toggleMode() {
+            lastManualActionTime = performance.now();
             mode = mode === "AUTO" ? "MANUAL" : "AUTO";
+            modeElement.innerText = mode;
             log = `모드 변경: ${mode} (${new Date().toLocaleTimeString()})`;
+            logText.innerText = log;
 
             updateFirestore({
                 mode: mode,
@@ -481,26 +511,13 @@
         onSnapshot(doc(db, "window", "status"), (docSnap) => {
             if (docSnap.exists()) {
                 const data = docSnap.data();
+                const inCooldown = (performance.now() - lastManualActionTime) < 1200;
 
-                if (data.state !== undefined) {
-                    state = data.state;
+                if (!inCooldown && data.state !== undefined) {
+                    applyStateLabel(data.state);
                 }
 
-                if (state === "OPEN") {
-                    statusElement.innerText = "열림 (Open)";
-                    statusElement.className = "status-open";
-                } else if (state === "CLOSE") {
-                    statusElement.innerText = "닫힘 (Closed)";
-                    statusElement.className = "status-closed";
-                } else if (state === "MOVING") {
-                    statusElement.innerText = "이동 중 (Moving)";
-                    statusElement.className = "status-moving";
-                } else {
-                    statusElement.innerText = "상태 확인 중";
-                    statusElement.className = "";
-                }
-
-                if (data.mode !== undefined) {
+                if (!inCooldown && data.mode !== undefined) {
                     mode = data.mode;
                     modeElement.innerText = mode;
                 }
@@ -528,7 +545,7 @@
                     badWeather = Boolean(data.badWeather);
                 }
 
-                if (data.percent !== undefined) {
+                if (!inCooldown && data.percent !== undefined) {
                     percent = Number(data.percent);
                     const isOpenTarget = percent >= 50 || state === "OPEN";
                     rollPercentTo(percent, isOpenTarget, 700);
