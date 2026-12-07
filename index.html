@@ -113,6 +113,7 @@
 
         .status-open { color: var(--success); font-weight: 700; }
         .status-closed { color: var(--danger); font-weight: 700; }
+        .status-moving { color: var(--primary); font-weight: 700; }
 
         .btn-group {
             display: flex;
@@ -299,6 +300,7 @@
 
         let mode = "AUTO";
         let state = "CLOSE";
+        let commandState = "CLOSE";
         let percent = 0;
         let badAir = false;
         let badWeather = false;
@@ -368,26 +370,25 @@
 
         function controlWindow(command) {
             const isOpen = command === "OPEN";
-            state = command;
-            percent = isOpen ? 100 : 0;
-            rollPercentTo(percent, isOpen, 700);
+            commandState = command;
+            const targetPct = isOpen ? 100 : 0;
 
+            rollPercentTo(targetPct, isOpen, 700);
             log = `${isOpen ? '수동 완전 열기' : '수동 완전 닫기'} (${new Date().toLocaleTimeString()})`;
+
             updateFirestore({
-                state: state,
-                percent: percent,
-                log: log,
-                timestamp: new Date()
+                commandState: command,
+                log: log
             });
         }
 
         function toggleMode() {
             mode = mode === "AUTO" ? "MANUAL" : "AUTO";
             log = `모드 변경: ${mode} (${new Date().toLocaleTimeString()})`;
+
             updateFirestore({
                 mode: mode,
-                log: log,
-                timestamp: new Date()
+                log: log
             });
         }
 
@@ -484,17 +485,28 @@
                 if (data.state !== undefined) {
                     state = data.state;
                 }
+
                 if (state === "OPEN") {
                     statusElement.innerText = "열림 (Open)";
                     statusElement.className = "status-open";
-                } else {
+                } else if (state === "CLOSE") {
                     statusElement.innerText = "닫힘 (Closed)";
                     statusElement.className = "status-closed";
+                } else if (state === "MOVING") {
+                    statusElement.innerText = "이동 중 (Moving)";
+                    statusElement.className = "status-moving";
+                } else {
+                    statusElement.innerText = "상태 확인 중";
+                    statusElement.className = "";
                 }
 
                 if (data.mode !== undefined) {
                     mode = data.mode;
                     modeElement.innerText = mode;
+                }
+
+                if (data.commandState !== undefined) {
+                    commandState = data.commandState;
                 }
 
                 if (data.temperature !== undefined) {
@@ -516,10 +528,11 @@
                     badWeather = Boolean(data.badWeather);
                 }
 
-                const isOpenTarget = state === "OPEN" || Number(data.percent ?? percent) > 0;
-                const targetVal = data.percent !== undefined ? Number(data.percent) : (isOpenTarget ? 100 : 0);
-                percent = targetVal;
-                rollPercentTo(targetVal, isOpenTarget, 700);
+                if (data.percent !== undefined) {
+                    percent = Number(data.percent);
+                    const isOpenTarget = percent >= 50 || state === "OPEN";
+                    rollPercentTo(percent, isOpenTarget, 700);
+                }
 
                 if (data.log !== undefined) {
                     log = data.log;
