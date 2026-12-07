@@ -146,27 +146,44 @@
         }
         .btn-mode:hover { background-color: var(--primary-hover); }
 
-        .position-card {
+        .meter-card {
             margin-top: 14px;
             background: white;
             padding: 14px 16px;
             border-radius: 10px;
             border: 1px solid var(--border-color);
+        }
+
+        .meter-header {
             display: flex;
             justify-content: space-between;
-            align-items: center;
+            align-items: baseline;
             font-size: 0.9rem;
             color: var(--text-sub);
+            margin-bottom: 10px;
         }
 
-        .position-badge {
-            font-weight: 700;
+        .meter-percent {
+            font-size: 1.25rem;
+            font-weight: 800;
             color: var(--primary);
-            transition: transform 0.2s ease, color 0.2s ease;
+            font-variant-numeric: tabular-nums;
         }
 
-        .position-badge.bump {
-            transform: scale(1.08);
+        .meter-track {
+            width: 100%;
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .meter-fill {
+            width: 0%;
+            height: 100%;
+            background: var(--primary);
+            border-radius: 999px;
+            transition: background-color 0.2s ease;
         }
 
         .log-box {
@@ -230,9 +247,14 @@
                 <button class="btn-open" id="btnFullOpen">완전 열기</button>
                 <button class="btn-close" id="btnFullClose">완전 닫기</button>
             </div>
-            <div class="position-card">
-                <span>목표 개폐 기준</span>
-                <span id="targetLabel" class="position-badge">완전 닫기 (0%)</span>
+            <div class="meter-card">
+                <div class="meter-header">
+                    <span id="targetStateText">개폐 진행률</span>
+                    <span class="meter-percent"><span id="percentNum">0</span>%</span>
+                </div>
+                <div class="meter-track">
+                    <div id="percentBar" class="meter-fill"></div>
+                </div>
             </div>
         </div>
 
@@ -264,7 +286,9 @@
         const tempElement = document.getElementById("tempVal");
         const humElement = document.getElementById("humVal");
         const rainElement = document.getElementById("rainVal");
-        const targetLabel = document.getElementById("targetLabel");
+        const percentNum = document.getElementById("percentNum");
+        const percentBar = document.getElementById("percentBar");
+        const targetStateText = document.getElementById("targetStateText");
         const logText = document.getElementById("logText");
 
         const weatherStateEl = document.getElementById("weatherState");
@@ -274,15 +298,57 @@
         const airAlertBadge = document.getElementById("airAlertBadge");
 
         let currentMode = "AUTO";
+        let displayedPercent = 0;
+        let rafId = null;
 
-        function renderTargetState(command, percent) {
-            const isOpen = command === "OPEN" || Number(percent) > 0;
-            targetLabel.innerText = isOpen ? "완전 열기 (100%)" : "완전 닫기 (0%)";
-            targetLabel.style.color = isOpen ? "var(--success)" : "var(--danger)";
-            targetLabel.classList.remove("bump");
-            void targetLabel.offsetWidth;
-            targetLabel.classList.add("bump");
+        function setMeterVisual(val, isOpenTarget) {
+            const clamped = Math.max(0, Math.min(100, val));
+            displayedPercent = clamped;
+            percentNum.innerText = Math.round(clamped);
+            percentBar.style.width = `${clamped}%`;
+            const color = isOpenTarget ? "var(--success)" : "var(--danger)";
+            percentNum.style.color = color;
+            percentBar.style.backgroundColor = color;
         }
+
+        function rollPercentTo(targetVal, isOpenTarget, duration = 700) {
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+
+            targetStateText.innerText = isOpenTarget ? "완전 열기 진행률" : "완전 닫기 진행률";
+
+            const startVal = displayedPercent;
+            const diff = targetVal - startVal;
+
+            if (Math.abs(diff) < 0.5) {
+                setMeterVisual(targetVal, isOpenTarget);
+                return;
+            }
+
+            const startTime = performance.now();
+
+            function tick(now) {
+                const elapsed = now - startTime;
+                const t = Math.min(elapsed / duration, 1);
+                // 쫘라라라락 빠르게 굴러가다 끝에서 부드럽게 멈추는 이징
+                const eased = 1 - Math.pow(1 - t, 3);
+                const next = startVal + diff * eased;
+                setMeterVisual(next, isOpenTarget);
+
+                if (t < 1) {
+                    rafId = requestAnimationFrame(tick);
+                } else {
+                    setMeterVisual(targetVal, isOpenTarget);
+                    rafId = null;
+                }
+            }
+
+            rafId = requestAnimationFrame(tick);
+        }
+
+        setMeterVisual(0, false);
 
         async function updateFirestore(updateData) {
             try {
@@ -294,13 +360,13 @@
 
         function controlWindow(command) {
             const isOpen = command === "OPEN";
-            const percent = isOpen ? 100 : 0;
-            renderTargetState(command, percent);
+            const targetPct = isOpen ? 100 : 0;
+            rollPercentTo(targetPct, isOpen, 700);
 
             const logMsg = `${isOpen ? '수동 완전 열기' : '수동 완전 닫기'} (${new Date().toLocaleTimeString()})`;
             updateFirestore({
                 state: command,
-                percent: percent,
+                percent: targetPct,
                 log: logMsg,
                 timestamp: new Date()
             });
@@ -423,7 +489,9 @@
                 if (data.humidity !== undefined) humElement.innerText = data.humidity;
                 if (data.rain !== undefined) rainElement.innerText = data.rain ? "비 감지 🌧️" : "맑음 ☀️";
 
-                renderTargetState(data.state, data.percent);
+                const isOpenTarget = data.state === "OPEN" || Number(data.percent) > 0;
+                const targetVal = data.percent !== undefined ? Number(data.percent) : (isOpenTarget ? 100 : 0);
+                rollPercentTo(targetVal, isOpenTarget, 700);
 
                 if (data.log) {
                     logText.innerText = data.log;
