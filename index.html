@@ -7,15 +7,6 @@
     <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
     <style>
         :root {
-            --primary: #4f46e5;<!DOCTYPE html>
-<html lang="ko">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>스마트 창문 대시보드</title>
-    <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
-    <style>
-        :root {
             --primary: #4f46e5;
             --primary-hover: #4338ca;
             --bg-color: #f8fafc;
@@ -131,7 +122,7 @@
 
         button {
             flex: 1;
-            padding: 12px;
+            padding: 13px;
             font-size: 0.95rem;
             font-weight: 600;
             color: white;
@@ -147,7 +138,7 @@
         .btn-open:hover { background-color: #059669; }
         .btn-close { background-color: var(--danger); }
         .btn-close:hover { background-color: #dc2626; }
-        
+
         .btn-mode {
             background-color: var(--primary);
             margin-top: 10px;
@@ -155,74 +146,27 @@
         }
         .btn-mode:hover { background-color: var(--primary-hover); }
 
-        .slider-container {
-            margin-top: 16px;
+        .position-card {
+            margin-top: 14px;
             background: white;
             padding: 14px 16px;
             border-radius: 10px;
             border: 1px solid var(--border-color);
-        }
-
-        .slider-container label {
-            font-size: 0.85rem;
-            color: var(--text-sub);
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 10px;
-            font-weight: 500;
+            font-size: 0.9rem;
+            color: var(--text-sub);
         }
 
-        .slider-percent-wrap {
-            color: var(--primary);
+        .position-badge {
             font-weight: 700;
-            font-size: 1rem;
-            font-variant-numeric: tabular-nums;
+            color: var(--primary);
+            transition: transform 0.2s ease, color 0.2s ease;
         }
 
-        /* 부드러운 커스텀 슬라이더 스타일 */
-        input[type=range] {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 100%;
-            height: 8px;
-            border-radius: 999px;
-            background: #e2e8f0;
-            outline: none;
-            cursor: pointer;
-        }
-
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            background: var(--primary);
-            border: 3px solid #ffffff;
-            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
-            cursor: pointer;
-            transition: transform 0.15s ease, background-color 0.15s ease;
-        }
-
-        input[type=range]::-webkit-slider-thumb:hover {
-            transform: scale(1.12);
-            background: var(--primary-hover);
-        }
-
-        input[type=range]::-webkit-slider-thumb:active {
-            transform: scale(1.2);
-        }
-
-        input[type=range]::-moz-range-thumb {
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            background: var(--primary);
-            border: 3px solid #ffffff;
-            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
-            cursor: pointer;
-            transition: transform 0.15s ease, background-color 0.15s ease;
+        .position-badge.bump {
+            transform: scale(1.08);
         }
 
         .log-box {
@@ -286,18 +230,9 @@
                 <button class="btn-open" id="btnFullOpen">완전 열기</button>
                 <button class="btn-close" id="btnFullClose">완전 닫기</button>
             </div>
-            <div class="slider-container">
-                <label for="rangeSlider">
-                    <span>개폐율 조절</span>
-                    <span class="slider-percent-wrap"><span id="rangeValue">0</span>%</span>
-                </label>
-                <input
-                    type="range"
-                    id="rangeSlider"
-                    min="0"
-                    max="100"
-                    value="0"
-                >
+            <div class="position-card">
+                <span>목표 개폐 기준</span>
+                <span id="targetLabel" class="position-badge">완전 닫기 (0%)</span>
             </div>
         </div>
 
@@ -329,10 +264,9 @@
         const tempElement = document.getElementById("tempVal");
         const humElement = document.getElementById("humVal");
         const rainElement = document.getElementById("rainVal");
-        const rangeSlider = document.getElementById("rangeSlider");
-        const rangeValue = document.getElementById("rangeValue");
+        const targetLabel = document.getElementById("targetLabel");
         const logText = document.getElementById("logText");
-        
+
         const weatherStateEl = document.getElementById("weatherState");
         const weatherTempEl = document.getElementById("weatherTemp");
         const extPm10El = document.getElementById("extPm10");
@@ -340,59 +274,15 @@
         const airAlertBadge = document.getElementById("airAlertBadge");
 
         let currentMode = "AUTO";
-        let isDraggingSlider = false;
-        let currentDisplayedPercent = 0;
-        let animFrameId = null;
 
-        // 슬라이더 바 + 숫자를 즉시 그리는 함수
-        function renderSliderVisual(val) {
-            const clamped = Math.max(0, Math.min(100, val));
-            const rounded = Math.round(clamped);
-            currentDisplayedPercent = clamped;
-            rangeSlider.value = rounded;
-            rangeValue.innerText = rounded;
-            rangeSlider.style.background = `linear-gradient(to right, var(--primary) 0%, var(--primary) ${clamped}%, #e2e8f0 ${clamped}%, #e2e8f0 100%)`;
+        function renderTargetState(command, percent) {
+            const isOpen = command === "OPEN" || Number(percent) > 0;
+            targetLabel.innerText = isOpen ? "완전 열기 (100%)" : "완전 닫기 (0%)";
+            targetLabel.style.color = isOpen ? "var(--success)" : "var(--danger)";
+            targetLabel.classList.remove("bump");
+            void targetLabel.offsetWidth;
+            targetLabel.classList.add("bump");
         }
-
-        // 0% <-> 100% 등으로 스으으윽 부드럽게 이동하는 애니메이션 함수
-        function animatePercentTo(targetPercent, duration = 650) {
-            if (animFrameId) {
-                cancelAnimationFrame(animFrameId);
-                animFrameId = null;
-            }
-
-            const startPercent = currentDisplayedPercent;
-            const diff = targetPercent - startPercent;
-            if (Math.abs(diff) < 0.5) {
-                renderSliderVisual(targetPercent);
-                return;
-            }
-
-            const startTime = performance.now();
-
-            function step(now) {
-                const elapsed = now - startTime;
-                const progress = Math.min(elapsed / duration, 1);
-                // 처음엔 부드럽게 가속하고 끝에서 자연스럽게 감속 (easeInOutCubic)
-                const eased = progress < 0.5
-                    ? 4 * progress * progress * progress
-                    : 1 - Math.pow(-2 * progress + 2, 3) / 2;
-
-                const nextVal = startPercent + diff * eased;
-                renderSliderVisual(nextVal);
-
-                if (progress < 1) {
-                    animFrameId = requestAnimationFrame(step);
-                } else {
-                    renderSliderVisual(targetPercent);
-                    animFrameId = null;
-                }
-            }
-
-            animFrameId = requestAnimationFrame(step);
-        }
-
-        renderSliderVisual(0);
 
         async function updateFirestore(updateData) {
             try {
@@ -402,10 +292,12 @@
             }
         }
 
-        function controlWindow(command, percent) {
-            animatePercentTo(percent, 650);
+        function controlWindow(command) {
+            const isOpen = command === "OPEN";
+            const percent = isOpen ? 100 : 0;
+            renderTargetState(command, percent);
 
-            const logMsg = `${command === 'OPEN' ? '수동 창문 열기' : '수동 창문 닫기'} (${new Date().toLocaleTimeString()})`;
+            const logMsg = `${isOpen ? '수동 완전 열기' : '수동 완전 닫기'} (${new Date().toLocaleTimeString()})`;
             updateFirestore({
                 state: command,
                 percent: percent,
@@ -424,35 +316,10 @@
             });
         }
 
-        // 버튼 및 슬라이더 이벤트 연결
-        document.getElementById("btnFullOpen").addEventListener("click", () => controlWindow("OPEN", 100));
-        document.getElementById("btnFullClose").addEventListener("click", () => controlWindow("CLOSE", 0));
+        document.getElementById("btnFullOpen").addEventListener("click", () => controlWindow("OPEN"));
+        document.getElementById("btnFullClose").addEventListener("click", () => controlWindow("CLOSE"));
         document.getElementById("btnToggleMode").addEventListener("click", toggleMode);
 
-        rangeSlider.addEventListener("input", (e) => {
-            if (animFrameId) {
-                cancelAnimationFrame(animFrameId);
-                animFrameId = null;
-            }
-            isDraggingSlider = true;
-            renderSliderVisual(Number(e.target.value));
-        });
-
-        rangeSlider.addEventListener("change", (e) => {
-            const numVal = Number(e.target.value);
-            renderSliderVisual(numVal);
-            isDraggingSlider = false;
-
-            const stateVal = numVal > 0 ? "OPEN" : "CLOSE";
-            const logMsg = `개폐율 ${numVal}% 조절 (${new Date().toLocaleTimeString()})`;
-            updateFirestore({
-                state: stateVal,
-                percent: numVal,
-                log: logMsg,
-                timestamp: new Date()
-            });
-        });
-
         async function fetchExternalWeather() {
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
@@ -482,12 +349,12 @@
 
                 const weatherData = await weatherRes.json();
                 const airData = await airRes.json();
-                
+
                 let isBadWeather = false;
 
                 if (weatherData && weatherData.current_weather) {
                     weatherTempEl.innerText = weatherData.current_weather.temperature;
-                    
+
                     const wcode = weatherData.current_weather.weathercode;
                     let weatherDesc = "맑음 ☀️";
                     if (wcode >= 1 && wcode <= 3) weatherDesc = "구름 조금 ⛅";
@@ -538,7 +405,7 @@
         onSnapshot(doc(db, "window", "status"), (docSnap) => {
             if (docSnap.exists()) {
                 const data = docSnap.data();
-                
+
                 if (data.state === "OPEN") {
                     statusElement.innerText = "열림 (Open)";
                     statusElement.className = "status-open";
@@ -556,9 +423,7 @@
                 if (data.humidity !== undefined) humElement.innerText = data.humidity;
                 if (data.rain !== undefined) rainElement.innerText = data.rain ? "비 감지 🌧️" : "맑음 ☀️";
 
-                if (data.percent !== undefined && !isDraggingSlider) {
-                    animatePercentTo(Number(data.percent), 650);
-                }
+                renderTargetState(data.state, data.percent);
 
                 if (data.log) {
                     logText.innerText = data.log;
@@ -567,440 +432,6 @@
                 statusElement.innerText = "데이터 없음";
             }
         });
-    </script>
-
-</body>
-</html>
-            --primary-hover: #4338ca;
-            --bg-color: #f8fafc;
-            --card-bg: #ffffff;
-            --text-main: #1e293b;
-            --text-sub: #64748b;
-            --border-color: #e2e8f0;
-            --success: #10b981;
-            --danger: #ef4444;
-        }
-
-        body {
-            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-            background-color: var(--bg-color);
-            text-align: center;
-            padding: 40px 15px;
-            margin: 0;
-            color: var(--text-main);
-        }
-
-        .container {
-            background: var(--card-bg);
-            max-width: 480px;
-            margin: 0 auto;
-            padding: 30px;
-            border-radius: 20px;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
-        }
-
-        h2 {
-            margin-top: 0;
-            margin-bottom: 24px;
-            color: var(--text-main);
-            font-size: 1.5rem;
-            font-weight: 700;
-            letter-spacing: -0.025em;
-        }
-
-        .section-box {
-            background: #f1f5f9;
-            border-radius: 14px;
-            padding: 18px;
-            margin-bottom: 18px;
-            text-align: left;
-            border: 1px solid var(--border-color);
-        }
-
-        .section-box.weather-box {
-            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-            border-color: #bfdbfe;
-        }
-
-        .section-title {
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: var(--text-sub);
-            margin-bottom: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .weather-title { color: #1d4ed8; }
-
-        .badge-good {
-            background: #dcfce7;
-            color: #166534;
-            padding: 3px 8px;
-            border-radius: 6px;
-            font-size: 0.8rem;
-        }
-
-        .badge-bad {
-            background: #fee2e2;
-            color: #991b1b;
-            padding: 3px 8px;
-            border-radius: 6px;
-            font-size: 0.8rem;
-        }
-
-        .info-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-
-        .info-item {
-            background: white;
-            padding: 12px 14px;
-            border-radius: 10px;
-            border: 1px solid var(--border-color);
-            font-size: 0.9rem;
-            color: var(--text-sub);
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .info-item span {
-            font-size: 1.05rem;
-            font-weight: 600;
-            color: var(--text-main);
-        }
-
-        .status-open { color: var(--success); font-weight: 700; }
-        .status-closed { color: var(--danger); font-weight: 700; }
-
-        .btn-group {
-            display: flex;
-            gap: 10px;
-            margin-top: 12px;
-        }
-
-        button {
-            flex: 1;
-            padding: 12px;
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: white;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-        }
-
-        button:active { transform: scale(0.98); }
-        .btn-open { background-color: var(--success); }
-        .btn-open:hover { background-color: #059669; }
-        .btn-close { background-color: var(--danger); }
-        .btn-close:hover { background-color: #dc2626; }
-        
-        .btn-mode {
-            background-color: var(--primary);
-            margin-top: 10px;
-            width: 100%;
-        }
-        .btn-mode:hover { background-color: var(--primary-hover); }
-
-        .slider-container {
-            margin-top: 16px;
-            background: white;
-            padding: 14px 16px;
-            border-radius: 10px;
-            border: 1px solid var(--border-color);
-        }
-
-        .slider-container label {
-            font-size: 0.85rem;
-            color: var(--text-sub);
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 8px;
-            font-weight: 500;
-        }
-
-        .slider-container label span {
-            color: var(--primary);
-            font-weight: 700;
-        }
-
-        input[type=range] {
-            width: 100%;
-            cursor: pointer;
-            accent-color: var(--primary);
-        }
-
-        .log-box {
-            font-size: 0.85rem;
-            color: var(--text-sub);
-            background: white;
-            padding: 12px;
-            border-radius: 10px;
-            border: 1px solid var(--border-color);
-            text-align: center;
-        }
-    </style>
-</head>
-<body>
-
-    <div class="container">
-        <h2>🪟 스마트 창문 대시보드</h2>
-        
-        <!-- 0. 실시간 외부 날씨 & 미세먼지 -->
-        <div class="section-box weather-box">
-            <div class="section-title weather-title">
-                <span>🌍 실시간 외부 환경 (API)</span>
-                <span id="airAlertBadge" class="badge-good">대기질 양호 (false)</span>
-            </div>
-            <div class="info-grid">
-                <div class="info-item">날씨 상태 <span id="weatherState">불러오는 중...</span></div>
-                <div class="info-item">외부 기온 <span id="weatherTemp">--</span>°C</div>
-                <div class="info-item">미세먼지(PM10) <span id="extPm10">--</span> ㎍/㎥</div>
-                <div class="info-item">초미세먼지(PM2.5) <span id="extPm25">--</span> ㎍/㎥</div>
-            </div>
-        </div>
-
-        <!-- 1. 시스템 상태 -->
-        <div class="section-box">
-            <div class="section-title">📊 시스템 상태</div>
-            <div style="font-size: 1.05rem; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
-                <span style="color: var(--text-sub);">현재 창문 상태</span>
-                <span id="windowStatus" class="status-closed">확인 중...</span>
-            </div>
-            <div style="font-size: 0.95rem; color: var(--text-sub); display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                <span>운영 모드</span>
-                <strong id="modeStatus" style="color: var(--text-main);">AUTO</strong>
-            </div>
-            <button class="btn-mode" onclick="toggleMode()">모드 변경 (AUTO ⇄ MANUAL)</button>
-        </div>
-
-        <!-- 2. 실내 환경 센서 -->
-        <div class="section-box">
-            <div class="section-title">🌤️ 실내 환경 센서</div>
-            <div class="info-grid">
-                <div class="info-item">실내 온도 <span id="tempVal">--</span>°C</div>
-                <div class="info-item">실내 습도 <span id="humVal">--</span>%</div>
-                <div class="info-item" style="grid-column: span 2;">강우 감지 <span id="rainVal">--</span></div>
-            </div>
-        </div>
-
-        <!-- 3. 수동 제어 패널 -->
-        <div class="section-box">
-            <div class="section-title">🕹️ 수동 제어 패널</div>
-            <div class="btn-group">
-                <button class="btn-open" onclick="controlWindow('OPEN', 100)">완전 열기</button>
-                <button class="btn-close" onclick="controlWindow('CLOSE', 0)">완전 닫기</button>
-            </div>
-            <div class="slider-container">
-                <label for="rangeSlider">
-                    개폐율 조절 <span id="rangeValue">0</span>%
-                </label>
-                <input type="range" id="rangeSlider" min="0" max="100" value="0" onmouseup="sliderControl(this.value)">
-            </div>
-        </div>
-
-        <!-- 4. 최근 동작 로그 -->
-        <div class="section-box" style="margin-bottom: 0;">
-            <div class="section-title">📝 최근 기록</div>
-            <div id="logText" class="log-box">기록을 불러오는 중...</div>
-        </div>
-    </div>
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyBZ_K4PTEklsEigH8lwVYbWeGOGZRYIgac",
-            authDomain: "smartwindow-88a10.firebaseapp.com",
-            projectId: "smartwindow-88a10",
-            storageBucket: "smartwindow-88a10.firebasestorage.app",
-            messagingSenderId: "766578741499",
-            appId: "1:766578741499:web:722aa6b05b632432d0a05e"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-
-        const statusElement = document.getElementById("windowStatus");
-        const modeElement = document.getElementById("modeStatus");
-        const tempElement = document.getElementById("tempVal");
-        const humElement = document.getElementById("humVal");
-        const rainElement = document.getElementById("rainVal");
-        const rangeSlider = document.getElementById("rangeSlider");
-        const rangeValue = document.getElementById("rangeValue");
-        const logText = document.getElementById("logText");
-        
-        const weatherStateEl = document.getElementById("weatherState");
-        const weatherTempEl = document.getElementById("weatherTemp");
-        const extPm10El = document.getElementById("extPm10");
-        const extPm25El = document.getElementById("extPm25");
-        const airAlertBadge = document.getElementById("airAlertBadge");
-
-        let currentMode = "AUTO";
-
-        async function fetchExternalWeather() {
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        loadWeatherData(position.coords.latitude, position.coords.longitude);
-                    },
-                    (error) => {
-                        console.warn("위치 정보를 불러올 수 없어 기본 좌표(성남시)를 사용합니다.", error);
-                        loadWeatherData(37.420, 127.126);
-                    },
-                    { timeout: 10000 }
-                );
-            } else {
-                loadWeatherData(37.420, 127.126);
-            }
-        }
-
-        async function loadWeatherData(lat, lon) {
-            try {
-                const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&timezone=auto`;
-                const airUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm10,pm2_5&timezone=auto`;
-
-                const [weatherRes, airRes] = await Promise.all([
-                    fetch(weatherUrl),
-                    fetch(airUrl)
-                ]);
-
-                const weatherData = await weatherRes.json();
-                const airData = await airRes.json();
-                
-                let isBadWeather = false;
-
-                if (weatherData && weatherData.current_weather) {
-                    weatherTempEl.innerText = weatherData.current_weather.temperature;
-                    
-                    const wcode = weatherData.current_weather.weathercode;
-                    let weatherDesc = "맑음 ☀️";
-                    if (wcode >= 1 && wcode <= 3) weatherDesc = "구름 조금 ⛅";
-                    else if (wcode >= 45 && wcode <= 48) weatherDesc = "안개 🌫️";
-                    else if (wcode >= 51 && wcode <= 67) { weatherDesc = "비 🌧️"; isBadWeather = true; }
-                    else if (wcode >= 71 && wcode <= 77) { weatherDesc = "눈 ❄️"; isBadWeather = true; }
-                    else if (wcode >= 95) { weatherDesc = "천둥번개 ⚡"; isBadWeather = true; }
-
-                    weatherStateEl.innerText = weatherDesc;
-                }
-
-                let isBadAir = false;
-
-                if (airData && airData.current) {
-                    const pm10 = airData.current.pm10;
-                    const pm25 = airData.current.pm2_5;
-
-                    extPm10El.innerText = pm10 !== undefined ? pm10 : "--";
-                    extPm25El.innerText = pm25 !== undefined ? pm25 : "--";
-
-                    if ((pm10 !== undefined && pm10 >= 81) || (pm25 !== undefined && pm25 >= 36)) {
-                        isBadAir = true;
-                    }
-                }
-
-                if (isBadAir) {
-                    airAlertBadge.innerText = "미세먼지 나쁨 (true)";
-                    airAlertBadge.className = "badge-bad";
-                } else {
-                    airAlertBadge.innerText = "대기질 양호 (false)";
-                    airAlertBadge.className = "badge-good";
-                }
-
-                await updateFirestore({
-                    badAir: isBadAir,
-                    badWeather: isBadWeather
-                });
-
-            } catch (e) {
-                console.error("외부 환경 정보를 불러오지 못했습니다.", e);
-                weatherStateEl.innerText = "조회 실패";
-            }
-        }
-
-        fetchExternalWeather();
-        setInterval(fetchExternalWeather, 30 * 60 * 1000);
-
-        onSnapshot(doc(db, "window", "status"), (docSnap) => {
-            if (docSnap.exists()) {
-                const data = docSnap.data();
-                
-                if (data.state === "OPEN") {
-                    statusElement.innerText = "열림 (Open)";
-                    statusElement.className = "status-open";
-                } else {
-                    statusElement.innerText = "닫힘 (Closed)";
-                    statusElement.className = "status-closed";
-                }
-
-                if (data.mode) {
-                    currentMode = data.mode;
-                    modeElement.innerText = currentMode;
-                }
-
-                if (data.temperature !== undefined) tempElement.innerText = data.temperature;
-                if (data.humidity !== undefined) humElement.innerText = data.humidity;
-                if (data.rain !== undefined) rainElement.innerText = data.rain ? "비 감지 🌧️" : "맑음 ☀️";
-
-                if (data.percent !== undefined) {
-                    rangeSlider.value = data.percent;
-                    rangeValue.innerText = data.percent;
-                }
-
-                if (data.log) {
-                    logText.innerText = data.log;
-                }
-            } else {
-                statusElement.innerText = "데이터 없음";
-            }
-        });
-
-        async function updateFirestore(updateData) {
-            try {
-                await setDoc(doc(db, "window", "status"), updateData, { merge: true });
-            } catch (e) {
-                console.error("전송 실패:", e);
-            }
-        }
-
-        window.controlWindow = function(command, percent) {
-            const logMsg = `${command === 'OPEN' ? '수동 창문 열기' : '수동 창문 닫기'} (${new Date().toLocaleTimeString()})`;
-            updateFirestore({
-                state: command,
-                percent: percent,
-                log: logMsg,
-                timestamp: new Date()
-            });
-        };
-
-        window.sliderControl = function(val) {
-            rangeValue.innerText = val;
-            const stateVal = val > 0 ? "OPEN" : "CLOSE";
-            const logMsg = `개폐율 ${val}% 조절 (${new Date().toLocaleTimeString()})`;
-            updateFirestore({
-                state: stateVal,
-                percent: Number(val),
-                log: logMsg,
-                timestamp: new Date()
-            });
-        };
-
-        window.toggleMode = function() {
-            const newMode = currentMode === "AUTO" ? "MANUAL" : "AUTO";
-            const logMsg = `모드 변경: ${newMode} (${new Date().toLocaleTimeString()})`;
-            updateFirestore({
-                mode: newMode,
-                log: logMsg,
-                timestamp: new Date()
-            });
-        };
     </script>
 
 </body>
