@@ -297,7 +297,16 @@
         const extPm25El = document.getElementById("extPm25");
         const airAlertBadge = document.getElementById("airAlertBadge");
 
-        let currentMode = "AUTO";
+        let mode = "AUTO";
+        let state = "CLOSE";
+        let percent = 0;
+        let badAir = false;
+        let badWeather = false;
+        let temperature = null;
+        let humidity = null;
+        let rain = false;
+        let log = "";
+
         let displayedPercent = 0;
         let rafId = null;
 
@@ -332,7 +341,6 @@
             function tick(now) {
                 const elapsed = now - startTime;
                 const t = Math.min(elapsed / duration, 1);
-                // 쫘라라라락 빠르게 굴러가다 끝에서 부드럽게 멈추는 이징
                 const eased = 1 - Math.pow(1 - t, 3);
                 const next = startVal + diff * eased;
                 setMeterVisual(next, isOpenTarget);
@@ -360,24 +368,25 @@
 
         function controlWindow(command) {
             const isOpen = command === "OPEN";
-            const targetPct = isOpen ? 100 : 0;
-            rollPercentTo(targetPct, isOpen, 700);
+            state = command;
+            percent = isOpen ? 100 : 0;
+            rollPercentTo(percent, isOpen, 700);
 
-            const logMsg = `${isOpen ? '수동 완전 열기' : '수동 완전 닫기'} (${new Date().toLocaleTimeString()})`;
+            log = `${isOpen ? '수동 완전 열기' : '수동 완전 닫기'} (${new Date().toLocaleTimeString()})`;
             updateFirestore({
-                state: command,
-                percent: targetPct,
-                log: logMsg,
+                state: state,
+                percent: percent,
+                log: log,
                 timestamp: new Date()
             });
         }
 
         function toggleMode() {
-            const newMode = currentMode === "AUTO" ? "MANUAL" : "AUTO";
-            const logMsg = `모드 변경: ${newMode} (${new Date().toLocaleTimeString()})`;
+            mode = mode === "AUTO" ? "MANUAL" : "AUTO";
+            log = `모드 변경: ${mode} (${new Date().toLocaleTimeString()})`;
             updateFirestore({
-                mode: newMode,
-                log: logMsg,
+                mode: mode,
+                log: log,
                 timestamp: new Date()
             });
         }
@@ -416,7 +425,7 @@
                 const weatherData = await weatherRes.json();
                 const airData = await airRes.json();
 
-                let isBadWeather = false;
+                badWeather = false;
 
                 if (weatherData && weatherData.current_weather) {
                     weatherTempEl.innerText = weatherData.current_weather.temperature;
@@ -425,14 +434,14 @@
                     let weatherDesc = "맑음 ☀️";
                     if (wcode >= 1 && wcode <= 3) weatherDesc = "구름 조금 ⛅";
                     else if (wcode >= 45 && wcode <= 48) weatherDesc = "안개 🌫️";
-                    else if (wcode >= 51 && wcode <= 67) { weatherDesc = "비 🌧️"; isBadWeather = true; }
-                    else if (wcode >= 71 && wcode <= 77) { weatherDesc = "눈 ❄️"; isBadWeather = true; }
-                    else if (wcode >= 95) { weatherDesc = "천둥번개 ⚡"; isBadWeather = true; }
+                    else if (wcode >= 51 && wcode <= 67) { weatherDesc = "비 🌧️"; badWeather = true; }
+                    else if (wcode >= 71 && wcode <= 77) { weatherDesc = "눈 ❄️"; badWeather = true; }
+                    else if (wcode >= 95) { weatherDesc = "천둥번개 ⚡"; badWeather = true; }
 
                     weatherStateEl.innerText = weatherDesc;
                 }
 
-                let isBadAir = false;
+                badAir = false;
 
                 if (airData && airData.current) {
                     const pm10 = airData.current.pm10;
@@ -442,11 +451,11 @@
                     extPm25El.innerText = pm25 !== undefined ? pm25 : "--";
 
                     if ((pm10 !== undefined && pm10 >= 81) || (pm25 !== undefined && pm25 >= 36)) {
-                        isBadAir = true;
+                        badAir = true;
                     }
                 }
 
-                if (isBadAir) {
+                if (badAir) {
                     airAlertBadge.innerText = "미세먼지 나쁨 (true)";
                     airAlertBadge.className = "badge-bad";
                 } else {
@@ -455,8 +464,8 @@
                 }
 
                 await updateFirestore({
-                    badAir: isBadAir,
-                    badWeather: isBadWeather
+                    badAir: badAir,
+                    badWeather: badWeather
                 });
 
             } catch (e) {
@@ -472,7 +481,10 @@
             if (docSnap.exists()) {
                 const data = docSnap.data();
 
-                if (data.state === "OPEN") {
+                if (data.state !== undefined) {
+                    state = data.state;
+                }
+                if (state === "OPEN") {
                     statusElement.innerText = "열림 (Open)";
                     statusElement.className = "status-open";
                 } else {
@@ -480,21 +492,38 @@
                     statusElement.className = "status-closed";
                 }
 
-                if (data.mode) {
-                    currentMode = data.mode;
-                    modeElement.innerText = currentMode;
+                if (data.mode !== undefined) {
+                    mode = data.mode;
+                    modeElement.innerText = mode;
                 }
 
-                if (data.temperature !== undefined) tempElement.innerText = data.temperature;
-                if (data.humidity !== undefined) humElement.innerText = data.humidity;
-                if (data.rain !== undefined) rainElement.innerText = data.rain ? "비 감지 🌧️" : "맑음 ☀️";
+                if (data.temperature !== undefined) {
+                    temperature = data.temperature;
+                    tempElement.innerText = temperature;
+                }
+                if (data.humidity !== undefined) {
+                    humidity = data.humidity;
+                    humElement.innerText = humidity;
+                }
+                if (data.rain !== undefined) {
+                    rain = Boolean(data.rain);
+                    rainElement.innerText = rain ? "비 감지 🌧️" : "맑음 ☀️";
+                }
+                if (data.badAir !== undefined) {
+                    badAir = Boolean(data.badAir);
+                }
+                if (data.badWeather !== undefined) {
+                    badWeather = Boolean(data.badWeather);
+                }
 
-                const isOpenTarget = data.state === "OPEN" || Number(data.percent) > 0;
+                const isOpenTarget = state === "OPEN" || Number(data.percent ?? percent) > 0;
                 const targetVal = data.percent !== undefined ? Number(data.percent) : (isOpenTarget ? 100 : 0);
+                percent = targetVal;
                 rollPercentTo(targetVal, isOpenTarget, 700);
 
-                if (data.log) {
-                    logText.innerText = data.log;
+                if (data.log !== undefined) {
+                    log = data.log;
+                    logText.innerText = log;
                 }
             } else {
                 statusElement.innerText = "데이터 없음";
